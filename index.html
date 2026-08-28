@@ -4,16 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Private Preview</title>
+  <title>Connection Interrupted</title>
 
   <style>
     :root {
       color-scheme: dark;
-      --black: #030303;
-      --panel: #090909;
-      --white: #f3f3f1;
+      --white: #f4f4f2;
+      --red: #e6001f;
+      --black: #020202;
       --muted: #777;
-      --line: #303030;
     }
 
     * {
@@ -35,493 +34,360 @@
       font: inherit;
     }
 
-    .noise,
+    #experience {
+      position: fixed;
+      inset: 0;
+      isolation: isolate;
+      background: #000;
+    }
+
+    #sequence {
+      position: absolute;
+      inset: -2%;
+      z-index: -5;
+      width: 104%;
+      height: 104%;
+      object-fit: cover;
+      filter: grayscale(1) contrast(1.42) brightness(0.48);
+      transform: scale(1.03);
+      animation: video-drift 18s ease-in-out infinite alternate;
+    }
+
+    .black-layer,
+    .red-layer,
     .scanlines,
+    .noise,
     .vignette {
       position: fixed;
       inset: 0;
-      z-index: 900;
       pointer-events: none;
     }
 
-    .noise {
-      opacity: 0.035;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");
+    .black-layer {
+      z-index: -4;
+      background:
+        linear-gradient(90deg, rgba(0, 0, 0, .86), rgba(0, 0, 0, .2) 45%, rgba(0, 0, 0, .72)),
+        linear-gradient(0deg, rgba(0, 0, 0, .88), transparent 35%, rgba(0, 0, 0, .45));
+    }
+
+    .red-layer {
+      z-index: -3;
+      opacity: .17;
+      background: linear-gradient(115deg, transparent 15%, var(--red) 50%, transparent 75%);
+      mix-blend-mode: color;
+      animation: red-breathe 4.5s ease-in-out infinite;
     }
 
     .scanlines {
-      opacity: 0.13;
+      z-index: 90;
+      opacity: .16;
       background: repeating-linear-gradient(
+        to bottom,
         transparent 0,
         transparent 3px,
-        rgba(255, 255, 255, 0.055) 4px
+        rgba(255, 255, 255, .06) 4px
       );
     }
 
+    .noise {
+      z-index: 91;
+      opacity: .035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E");
+    }
+
     .vignette {
-      background: radial-gradient(circle, transparent 28%, rgba(0, 0, 0, 0.8) 130%);
+      z-index: 92;
+      background: radial-gradient(circle, transparent 22%, rgba(0, 0, 0, .85) 125%);
     }
 
-    #simulation {
+    .frame {
       position: fixed;
-      inset: 0;
-      background:
-        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        #030303;
-      background-size: 42px 42px;
+      inset: 24px;
+      z-index: 20;
+      border: 1px solid rgba(255, 255, 255, .22);
+      pointer-events: none;
     }
 
-    .topbar {
+    .frame::before,
+    .frame::after {
+      position: absolute;
+      width: 75px;
+      height: 3px;
+      background: var(--red);
+      content: "";
+    }
+
+    .frame::before {
+      top: -2px;
+      left: 8%;
+    }
+
+    .frame::after {
+      right: 8%;
+      bottom: -2px;
+    }
+
+    .topline {
       position: fixed;
       top: 0;
       left: 0;
-      z-index: 700;
+      z-index: 40;
       display: flex;
       align-items: center;
       justify-content: space-between;
       width: 100%;
-      height: 46px;
-      padding: 0 18px;
-      color: #777;
-      background: rgba(5, 5, 5, 0.94);
-      border-bottom: 1px solid var(--line);
+      height: 54px;
+      padding: 0 34px;
+      color: #989898;
+      background: rgba(0, 0, 0, .62);
+      border-bottom: 1px solid rgba(255, 255, 255, .14);
       font-size: 9px;
-      letter-spacing: 0.15em;
+      letter-spacing: .19em;
       text-transform: uppercase;
     }
 
-    .live {
+    .status {
       color: white;
     }
 
-    .live::before {
+    .status::before {
       display: inline-block;
-      width: 6px;
-      height: 6px;
-      margin-right: 8px;
+      width: 7px;
+      height: 7px;
+      margin-right: 9px;
       border-radius: 50%;
-      background: white;
-      box-shadow: 0 0 8px white;
+      background: var(--red);
+      box-shadow: 0 0 13px var(--red);
       content: "";
-      animation: pulse 0.9s infinite;
+      animation: status-pulse 1.5s ease-in-out infinite;
     }
 
-    #countdown {
-      color: white;
-      font-size: 12px;
-    }
-
-    .center-console {
+    .hero {
       position: absolute;
       top: 50%;
       left: 50%;
-      z-index: 5;
-      width: min(680px, 76vw);
-      padding: 28px;
-      background: rgba(5, 5, 5, 0.94);
-      border: 1px solid #3b3b3b;
+      z-index: 10;
+      width: min(1120px, 88vw);
       transform: translate(-50%, -50%);
-      box-shadow: 0 30px 100px rgba(0, 0, 0, 0.8);
+      text-align: center;
     }
 
-    .console-header {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 25px;
-      padding-bottom: 12px;
-      color: #777;
-      border-bottom: 1px solid #272727;
-      font-size: 9px;
-      letter-spacing: 0.16em;
+    .pretitle {
+      margin-bottom: 21px;
+      color: var(--red);
+      font-size: clamp(9px, 1.2vw, 13px);
+      font-weight: 700;
+      letter-spacing: .55em;
+      text-indent: .55em;
       text-transform: uppercase;
     }
 
-    .center-console h1 {
-      margin: 0 0 12px;
-      font-size: clamp(29px, 5vw, 58px);
-      font-weight: 400;
-      letter-spacing: 0.16em;
-      text-indent: 0.16em;
-      text-align: center;
-      animation: glitch 2.6s infinite;
-    }
-
-    .session-label {
-      margin-bottom: 25px;
-      color: #606060;
-      font-size: 9px;
-      letter-spacing: 0.13em;
-      text-align: center;
-      text-transform: uppercase;
-    }
-
-    #activityLog {
-      min-height: 98px;
-      color: #909090;
-      font-size: 11px;
-      line-height: 1.75;
-    }
-
-    #activityLog div::before {
-      margin-right: 9px;
+    .glitch {
+      position: relative;
+      margin: 0;
       color: white;
+      font-size: clamp(52px, 10.8vw, 166px);
+      font-weight: 800;
+      letter-spacing: -.045em;
+      line-height: .82;
+      text-transform: uppercase;
+      text-shadow: 0 7px 40px rgba(0, 0, 0, .9);
+      animation: restrained-glitch 4.8s infinite;
+    }
+
+    .glitch::before,
+    .glitch::after {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      color: white;
+      content: attr(data-text);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .glitch::before {
+      color: var(--red);
+      transform: translateX(4px);
+    }
+
+    .glitch::after {
+      transform: translateX(-4px);
+    }
+
+    .subline {
+      max-width: 750px;
+      margin: 28px auto 0;
+      color: #b8b8b8;
+      font-size: clamp(10px, 1.3vw, 14px);
+      letter-spacing: .28em;
+      line-height: 1.8;
+      text-transform: uppercase;
+    }
+
+    .terminal-strip {
+      position: fixed;
+      right: 34px;
+      bottom: 62px;
+      left: 34px;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 24px;
+      align-items: end;
+    }
+
+    #activity {
+      max-width: 740px;
+      min-height: 75px;
+      color: #8a8a8a;
+      font-size: 10px;
+      line-height: 1.75;
+      text-transform: uppercase;
+    }
+
+    #activity div::before {
+      margin-right: 9px;
+      color: var(--red);
       content: ">";
     }
 
-    .progress-track {
-      height: 2px;
-      margin-top: 18px;
-      background: #202020;
-    }
-
-    #progressBar {
-      width: 0;
-      height: 100%;
-      background: white;
-    }
-
-    #windowLayer {
-      position: fixed;
-      inset: 46px 0 0;
-      z-index: 50;
-      pointer-events: none;
-    }
-
-    #impactFlash {
-      position: fixed;
-      inset: 0;
-      z-index: 850;
-      background: white;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    #impactFlash.flash {
-      animation: flash 0.18s ease-out;
-    }
-
-    .warning-strip {
-      position: fixed;
-      top: 46px;
-      right: 0;
-      left: 0;
-      z-index: 650;
-      padding: 7px;
-      overflow: hidden;
-      color: black;
-      background: white;
+    .session-box {
+      padding: 13px 15px;
+      color: #aaa;
+      background: rgba(0, 0, 0, .72);
+      border: 1px solid rgba(255, 255, 255, .17);
       font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.22em;
-      text-align: center;
-      text-transform: uppercase;
-      transform: translateY(-110%);
-      animation: warning-drop 0.3s 1.6s cubic-bezier(.16, 1, .3, 1) forwards;
-    }
-
-    body.impact #simulation {
-      animation: impact-shake 0.28s linear;
-    }
-
-    .folder-window {
-      position: absolute;
-      width: min(390px, 82vw);
-      height: 245px;
-      overflow: hidden;
-      background: #090909;
-      border: 1px solid #555;
-      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.9), 0 0 0 1px #000;
-      pointer-events: auto;
-      opacity: 0;
-      transform: scale(0.82) translateY(22px);
-      animation: window-in 0.35s cubic-bezier(.16, 1, .3, 1) forwards;
-    }
-
-    .folder-window.active {
-      border-color: #aaa;
-    }
-
-    .window-titlebar {
-      display: grid;
-      grid-template-columns: auto 1fr auto;
-      align-items: center;
-      gap: 10px;
-      height: 38px;
-      padding: 0 10px 0 13px;
-      background: #101010;
-      border-bottom: 1px solid #303030;
-      cursor: move;
-      font-size: 9px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      user-select: none;
-    }
-
-    .folder-symbol {
-      width: 14px;
-      height: 10px;
-      border: 1px solid white;
-      border-radius: 1px;
-    }
-
-    .window-close {
-      width: 25px;
-      height: 23px;
-      padding: 0;
-      color: #777;
-      background: transparent;
-      border: 0;
-      cursor: pointer;
-    }
-
-    .window-close:hover {
-      color: black;
-      background: white;
-    }
-
-    .window-path {
-      margin: 10px;
-      padding: 8px 10px;
-      color: #6e6e6e;
-      border: 1px solid #272727;
-      font-size: 9px;
-    }
-
-    .file-list {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      margin: 0 10px;
-      font-size: 9px;
-    }
-
-    .file-list span {
-      padding: 7px 9px;
-      border-bottom: 1px solid #1c1c1c;
-    }
-
-    .file-list span:nth-child(even) {
-      color: #555;
+      letter-spacing: .14em;
       text-align: right;
-    }
-
-    .window-status {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      display: flex;
-      justify-content: space-between;
-      padding: 8px 12px;
-      color: #595959;
-      background: #070707;
-      border-top: 1px solid #242424;
-      font-size: 8px;
-      letter-spacing: 0.11em;
       text-transform: uppercase;
     }
 
-    .terminal-window {
-      position: absolute;
-      width: min(500px, 88vw);
-      height: 270px;
-      overflow: hidden;
+    .session-box strong {
+      display: block;
+      margin-top: 5px;
       color: white;
-      background: #020202;
-      border: 1px solid #aaa;
-      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.95), 0 0 25px rgba(255, 255, 255, 0.08);
-      pointer-events: auto;
-      opacity: 0;
-      transform: scale(0.75);
-      animation: terminal-in 0.28s cubic-bezier(.16, 1, .3, 1) forwards;
+      font-size: 12px;
+      font-weight: 400;
     }
 
-    .terminal-titlebar {
+    .controls {
+      position: fixed;
+      top: 68px;
+      right: 34px;
+      z-index: 50;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 36px;
-      padding-left: 12px;
-      color: #bbb;
-      background: #111;
-      border-bottom: 1px solid #3a3a3a;
-      cursor: move;
-      font-size: 9px;
-      letter-spacing: 0.13em;
-      text-transform: uppercase;
-      user-select: none;
+      gap: 8px;
     }
 
-    .terminal-close {
-      width: 34px;
-      height: 35px;
-      padding: 0;
-      color: #888;
-      background: transparent;
-      border: 0;
+    .control {
+      padding: 9px 11px;
+      color: #aaa;
+      background: rgba(0, 0, 0, .72);
+      border: 1px solid rgba(255, 255, 255, .22);
       cursor: pointer;
+      font-size: 9px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      transition: color .2s, border-color .2s, background .2s;
     }
 
-    .terminal-close:hover {
+    .control:hover {
       color: black;
       background: white;
+      border-color: white;
     }
 
-    .terminal-body {
-      height: calc(100% - 36px);
-      padding: 14px 16px;
-      overflow: hidden;
-      font-size: 11px;
-      line-height: 1.65;
+    .safety-note {
+      position: fixed;
+      bottom: 17px;
+      left: 50%;
+      z-index: 40;
+      color: rgba(255, 255, 255, .38);
+      font-size: 8px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      transform: translateX(-50%);
+      white-space: nowrap;
     }
 
-    .terminal-body div {
-      white-space: pre-wrap;
-    }
-
-    .terminal-body .terminal-command {
-      color: white;
-    }
-
-    .terminal-body .terminal-command::before {
-      margin-right: 8px;
-      color: #777;
-      content: "MMCL:RELAY>";
-    }
-
-    .terminal-body .terminal-response {
-      color: #777;
-    }
-
-    #reveal {
+    #ended {
       position: fixed;
       inset: 0;
-      z-index: 1000;
+      z-index: 200;
       display: grid;
       place-items: center;
-      padding: 28px;
+      padding: 30px;
       color: #111;
       background: white;
       opacity: 0;
       visibility: hidden;
-      transition: opacity 0.45s ease, visibility 0.45s;
+      transition: opacity .35s ease, visibility .35s;
     }
 
-    #reveal.visible {
+    #ended.visible {
       opacity: 1;
       visibility: visible;
     }
 
-    .reveal-card {
-      width: min(620px, 90vw);
+    .ended-card {
+      max-width: 660px;
       text-align: center;
     }
 
-    .reveal-mark {
-      display: grid;
-      width: 80px;
-      height: 80px;
-      margin: 0 auto 25px;
-      place-items: center;
-      color: white;
-      background: black;
-      font-size: 36px;
+    .ended-card h2 {
+      margin: 0 0 15px;
+      font-size: clamp(38px, 7vw, 80px);
+      letter-spacing: .04em;
     }
 
-    .reveal-card h2 {
-      margin: 0 0 13px;
-      font-size: clamp(36px, 7vw, 72px);
-      font-weight: 600;
-      letter-spacing: 0.05em;
-    }
-
-    .reveal-card p {
-      margin: 9px 0;
+    .ended-card p {
       color: #555;
-      line-height: 1.6;
+      line-height: 1.65;
     }
 
-    .safe-list {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin: 22px 0 26px;
+    @keyframes video-drift {
+      from { transform: scale(1.03) translate(-.4%, 0); }
+      to { transform: scale(1.08) translate(.5%, -.4%); }
     }
 
-    .safe-list span {
-      padding: 6px 8px;
-      border: 1px solid #ccc;
-      font-size: 9px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
+    @keyframes red-breathe {
+      0%, 100% { opacity: .09; }
+      50% { opacity: .24; }
     }
 
-    #endButton {
-      padding: 13px 22px;
-      color: white;
-      background: black;
-      border: 1px solid black;
-      cursor: pointer;
-      letter-spacing: 0.13em;
-      text-transform: uppercase;
+    @keyframes status-pulse {
+      50% { opacity: .25; box-shadow: 0 0 3px var(--red); }
     }
 
-    #endButton:hover {
-      color: black;
-      background: white;
+    @keyframes restrained-glitch {
+      0%, 91%, 96%, 100% { transform: translate(0); }
+      92% { transform: translate(-3px, 1px); }
+      93% { transform: translate(3px, -1px); }
+      94% { transform: translate(-1px, 0); }
     }
 
-    @keyframes pulse {
-      50% { opacity: .2; box-shadow: 0 0 2px white; }
+    @keyframes ghost-one {
+      0%, 90%, 100% { opacity: 0; clip-path: inset(0 0 100% 0); }
+      92%, 94% { opacity: .55; clip-path: inset(18% 0 52% 0); }
     }
 
-    @keyframes window-in {
-      to { opacity: 1; transform: scale(1) translateY(0); }
+    @keyframes ghost-two {
+      0%, 93%, 100% { opacity: 0; clip-path: inset(100% 0 0 0); }
+      95%, 97% { opacity: .45; clip-path: inset(64% 0 8% 0); }
     }
 
-    @keyframes terminal-in {
-      0% { opacity: 0; transform: scale(.75); filter: blur(5px); }
-      70% { opacity: 1; transform: scale(1.02); filter: blur(0); }
-      100% { opacity: 1; transform: scale(1); }
-    }
+    .glitch::before { animation: ghost-one 5.4s infinite; }
+    .glitch::after { animation: ghost-two 6.1s infinite; }
 
-    @keyframes warning-drop {
-      to { transform: translateY(0); }
-    }
-
-    @keyframes impact-shake {
-      0%, 100% { transform: translate(0); }
-      20% { transform: translate(-7px, 3px); }
-      40% { transform: translate(6px, -3px); }
-      60% { transform: translate(-4px, -2px); }
-      80% { transform: translate(4px, 2px); }
-    }
-
-    @keyframes flash {
-      0% { opacity: .7; }
-      100% { opacity: 0; }
-    }
-
-    @keyframes glitch {
-      0%, 94%, 100% { transform: translate(0); text-shadow: none; }
-      95% { transform: translate(-2px, 1px); text-shadow: 3px 0 #777; }
-      97% { transform: translate(2px, -1px); text-shadow: -3px 0 #444; }
-    }
-
-    @media (max-width: 700px) {
-      .center-console {
-        width: 90vw;
-      }
-
-      .folder-window {
-        width: 86vw;
-        height: 225px;
-      }
-
-      .topbar span:nth-child(2) {
-        display: none;
-      }
+    @media (max-width: 720px) {
+      .frame { inset: 12px; }
+      .topline { padding: 0 18px; }
+      .topline span:nth-child(2) { display: none; }
+      .controls { top: 64px; right: 18px; }
+      .terminal-strip { right: 18px; bottom: 55px; left: 18px; grid-template-columns: 1fr; }
+      .session-box { display: none; }
+      .subline { letter-spacing: .14em; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -537,371 +403,129 @@
 </head>
 
 <body>
-  <div class="noise"></div>
-  <div class="scanlines"></div>
-  <div class="vignette"></div>
-  <div id="impactFlash"></div>
+  <main id="experience">
+    <video id="sequence" autoplay muted loop playsinline preload="auto">
+      <source src="assets/sequence.mp4" type="video/mp4">
+    </video>
 
-  <main id="simulation">
-    <header class="topbar">
-      <span class="live">Session active</span>
-      <span>MiddleMan relay monitor</span>
-      <span id="countdown">Reveal in 10.0s</span>
+    <div class="black-layer"></div>
+    <div class="red-layer"></div>
+    <div class="scanlines"></div>
+    <div class="noise"></div>
+    <div class="vignette"></div>
+    <div class="frame"></div>
+
+    <header class="topline">
+      <span class="status">Control channel active</span>
+      <span>MiddleMan relay interface</span>
+      <span id="clock">00:00:00</span>
     </header>
 
-    <div class="warning-strip">Unauthorized relay channel detected // containment sequence active</div>
+    <div class="controls">
+      <button id="audioButton" class="control" type="button">Enable audio</button>
+      <button id="exitButton" class="control" type="button">Exit</button>
+    </div>
 
-    <section class="center-console">
-      <div class="console-header"><span>Relay session</span><span id="themeLabel">Breach theme</span></div>
-      <h1>CONTROL CHANNEL OPEN</h1>
-      <div id="sessionLabel" class="session-label">SESSION / PRIVATE-PREVIEW</div>
-      <div id="activityLog" aria-live="polite"></div>
-      <div class="progress-track"><div id="progressBar"></div></div>
+    <section class="hero">
+      <div class="pretitle">Unauthorized relay established</div>
+      <h1 class="glitch" data-text="YOU'VE BEEN HACKED">YOU'VE BEEN HACKED</h1>
+      <p class="subline">Your screen is under MiddleMan control</p>
     </section>
 
-    <div id="windowLayer" aria-label="Simulated folder windows"></div>
+    <section class="terminal-strip">
+      <div id="activity" aria-live="polite"></div>
+      <div class="session-box">
+        Session identifier
+        <strong id="sessionId">UNKNOWN</strong>
+      </div>
+    </section>
+
+    <div class="safety-note">Visual simulation · no device, file, account, or network access</div>
   </main>
 
-  <section id="reveal" aria-label="Prank reveal">
-    <div class="reveal-card">
-      <div class="reveal-mark">M</div>
-      <h2>SESSION CLOSED.</h2>
-      <p>The visual simulation has completed.</p>
-      <p>No files, terminals, folders, devices, or system resources were accessed.</p>
-      <div class="safe-list">
-        <span>No file access</span>
-        <span>No downloads</span>
-        <span>No tracking</span>
-        <span>No system changes</span>
-      </div>
-      <button id="endButton" type="button">Close display</button>
+  <section id="ended" aria-label="Simulation ended">
+    <div class="ended-card">
+      <h2>DISPLAY CLOSED.</h2>
+      <p>This was a contained visual simulation. No files, terminals, folders, accounts, devices, or system resources were accessed or changed.</p>
     </div>
   </section>
 
   <script>
     const parameters = new URLSearchParams(window.location.search);
-    const session = (parameters.get("session") ?? "private-preview")
+    const session = (parameters.get("session") ?? "middleman-local")
       .replace(/[^a-zA-Z0-9-]/g, "")
-      .slice(0, 60);
-    const requestedTheme = (parameters.get("theme") ?? "breach").toLowerCase();
-    const theme = ["archive", "breach", "system"].includes(requestedTheme)
-      ? requestedTheme
-      : "breach";
-    const requestedDuration = Number(parameters.get("duration") ?? 10);
-    const duration = Math.min(15, Math.max(5, Number.isFinite(requestedDuration) ? requestedDuration : 10));
+      .slice(0, 64);
 
-    const reveal = document.querySelector("#reveal");
-    const endButton = document.querySelector("#endButton");
-    const countdown = document.querySelector("#countdown");
-    const progressBar = document.querySelector("#progressBar");
-    const impactFlash = document.querySelector("#impactFlash");
-    const activityLog = document.querySelector("#activityLog");
-    const windowLayer = document.querySelector("#windowLayer");
-    const sessionLabel = document.querySelector("#sessionLabel");
-    const themeLabel = document.querySelector("#themeLabel");
+    const video = document.querySelector("#sequence");
+    const audioButton = document.querySelector("#audioButton");
+    const exitButton = document.querySelector("#exitButton");
+    const ended = document.querySelector("#ended");
+    const activity = document.querySelector("#activity");
+    const clock = document.querySelector("#clock");
+    const sessionId = document.querySelector("#sessionId");
 
-    const logs = {
-      breach: [
-        "Negotiating isolated relay session",
-        "Mirroring fictional archive index",
-        "Mapping synthetic directory structure",
-        "Rendering intercepted session buffers",
-        "Finalizing visual containment report"
-      ],
-      archive: [
-        "Opening protected archive preview",
-        "Indexing fictional document containers",
-        "Rendering synthetic folder metadata",
-        "Verifying simulated archive manifest",
-        "Completing local visual preview"
-      ],
-      system: [
-        "Initializing diagnostic display layer",
-        "Enumerating fictional system nodes",
-        "Rendering simulated process records",
-        "Verifying isolated display container",
-        "Completing visual system report"
-      ]
-    };
-
-    const windows = [
-      {
-        title: "LOCAL ARCHIVE / NODE_A7",
-        path: "SIMULATION:\\ARCHIVE\\SESSION_A7",
-        files: [["access_map.dat", "24 KB"], ["relay_index.mm", "08 KB"], ["session_alpha.log", "41 KB"], ["identity_mask.bin", "16 KB"]],
-        left: 4,
-        top: 8
-      },
-      {
-        title: "RELAY CACHE / NODE_C2",
-        path: "SIMULATION:\\CACHE\\RELAY_C2",
-        files: [["route_table.mm", "18 KB"], ["node_state.dat", "12 KB"], ["buffer_004.bin", "32 KB"], ["trace_mask.log", "09 KB"]],
-        left: 62,
-        top: 11
-      },
-      {
-        title: "OPERATOR RECORDS",
-        path: "SIMULATION:\\RECORDS\\LOCAL",
-        files: [["operator_zero.id", "04 KB"], ["clearance.mm", "02 KB"], ["session_key.fake", "01 KB"], ["access_history.log", "27 KB"]],
-        left: 16,
-        top: 57
-      },
-      {
-        title: "INTERCEPT BUFFER / K9",
-        path: "SIMULATION:\\BUFFER\\NODE_K9",
-        files: [["packet_001.fake", "15 KB"], ["packet_002.fake", "17 KB"], ["signal_map.mm", "21 KB"], ["relay_status.dat", "06 KB"]],
-        left: 57,
-        top: 60
-      },
-      {
-        title: "MIDDLEMAN CONTROL",
-        path: "SIMULATION:\\MIDDLEMAN\\CONTROL",
-        files: [["runtime.mmcl", "11 KB"], ["visual_layer.dat", "33 KB"], ["containment.ok", "01 KB"], ["reveal.timer", "02 KB"]],
-        left: 35,
-        top: 31
-      }
+    const messages = [
+      "Isolated display channel established",
+      "Synthetic control layer synchronized",
+      "Rendering visual relay sequence",
+      "Local system interfaces remain inaccessible",
+      "MiddleMan display channel holding"
     ];
 
-    const terminalWindows = [
-      {
-        title: "Relay Console / Session Controller",
-        left: 30,
-        top: 17,
-        lines: [
-          ["command", `session attach --id ${session.toUpperCase()}`],
-          ["response", "[OK] isolated visual channel attached"],
-          ["command", "relay map --dataset SYNTHETIC"],
-          ["response", "[OK] 04 fictional nodes mapped"],
-          ["command", "archive mirror --mode DISPLAY_ONLY"],
-          ["response", "[ACTIVE] rendering simulated index..."]
-        ]
-      },
-      {
-        title: "Containment Monitor / Local",
-        left: 5,
-        top: 42,
-        lines: [
-          ["command", "containment status --verbose"],
-          ["response", "NETWORK ACCESS ........ DISABLED"],
-          ["response", "FILESYSTEM ACCESS ..... DISABLED"],
-          ["response", "SYSTEM COMMANDS ....... DISABLED"],
-          ["command", "visual intensity --level MAX"],
-          ["response", "[OK] display sequence accelerated"]
-        ]
-      },
-      {
-        title: "MiddleMan / Finalization",
-        left: 54,
-        top: 47,
-        lines: [
-          ["command", "session finalize --countdown"],
-          ["response", "closing synthetic relay buffers"],
-          ["response", "purging in-memory visual records"],
-          ["response", "preparing containment summary"],
-          ["command", "reveal --safe-state"],
-          ["response", "[PENDING] awaiting timer completion"]
-        ]
-      }
-    ];
+    let messageIndex = 0;
+    sessionId.textContent = session.toUpperCase() || "MIDDLEMAN-LOCAL";
 
-    let highestZ = 100;
-    let revealed = false;
-    const startedAt = performance.now();
-
-    sessionLabel.textContent = `SESSION / ${session.toUpperCase()}`;
-    themeLabel.textContent = `${theme.toUpperCase()} THEME`;
-
-    function addLog(message) {
+    function addMessage() {
       const line = document.createElement("div");
-      line.textContent = message;
-      activityLog.appendChild(line);
-      while (activityLog.children.length > 5) activityLog.firstElementChild.remove();
-    }
+      line.textContent = messages[messageIndex % messages.length];
+      activity.appendChild(line);
+      messageIndex += 1;
 
-    function createFolderWindow(definition, index) {
-      const windowElement = document.createElement("section");
-      windowElement.className = "folder-window";
-      const windowWidth = Math.min(390, window.innerWidth * 0.82);
-      const maxX = Math.max(8, window.innerWidth - windowWidth - 12);
-      const maxY = Math.max(8, window.innerHeight - 46 - 245 - 12);
-      windowElement.style.left = `${Math.max(8, Math.min(maxX, window.innerWidth * definition.left / 100))}px`;
-      windowElement.style.top = `${Math.max(8, Math.min(maxY, (window.innerHeight - 46) * definition.top / 100))}px`;
-      windowElement.style.animationDelay = `${index * 0.04}s`;
-      windowElement.style.zIndex = String(++highestZ);
-
-      const titlebar = document.createElement("header");
-      titlebar.className = "window-titlebar";
-      titlebar.innerHTML = '<span class="folder-symbol"></span>';
-
-      const title = document.createElement("span");
-      title.textContent = definition.title;
-      titlebar.appendChild(title);
-
-      const close = document.createElement("button");
-      close.className = "window-close";
-      close.type = "button";
-      close.textContent = "×";
-      close.setAttribute("aria-label", `Close ${definition.title}`);
-      close.addEventListener("click", () => windowElement.remove());
-      titlebar.appendChild(close);
-
-      const path = document.createElement("div");
-      path.className = "window-path";
-      path.textContent = definition.path;
-
-      const fileList = document.createElement("div");
-      fileList.className = "file-list";
-      definition.files.forEach(([name, size]) => {
-        const file = document.createElement("span");
-        file.textContent = name;
-        const fileSize = document.createElement("span");
-        fileSize.textContent = size;
-        fileList.append(file, fileSize);
-      });
-
-      const status = document.createElement("footer");
-      status.className = "window-status";
-      status.innerHTML = "<span>Visual simulation</span><span>4 objects</span>";
-
-      windowElement.append(titlebar, path, fileList, status);
-      windowLayer.appendChild(windowElement);
-
-      windowElement.addEventListener("pointerdown", () => {
-        document.querySelectorAll(".folder-window").forEach(item => item.classList.remove("active"));
-        windowElement.classList.add("active");
-        windowElement.style.zIndex = String(++highestZ);
-      });
-
-      let drag = null;
-      titlebar.addEventListener("pointerdown", event => {
-        if (event.target === close) return;
-        const bounds = windowElement.getBoundingClientRect();
-        drag = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
-        titlebar.setPointerCapture(event.pointerId);
-      });
-
-      titlebar.addEventListener("pointermove", event => {
-        if (!drag) return;
-        const x = Math.max(0, Math.min(window.innerWidth - windowElement.offsetWidth, event.clientX - drag.x));
-        const y = Math.max(0, Math.min(window.innerHeight - 46 - windowElement.offsetHeight, event.clientY - drag.y - 46));
-        windowElement.style.left = `${x}px`;
-        windowElement.style.top = `${y}px`;
-      });
-
-      titlebar.addEventListener("pointerup", event => {
-        drag = null;
-        titlebar.releasePointerCapture(event.pointerId);
-      });
-    }
-
-    function triggerImpact() {
-      document.body.classList.remove("impact");
-      impactFlash.classList.remove("flash");
-      void document.body.offsetWidth;
-      document.body.classList.add("impact");
-      impactFlash.classList.add("flash");
-      window.setTimeout(() => document.body.classList.remove("impact"), 320);
-    }
-
-    function createTerminalWindow(definition) {
-      const terminal = document.createElement("section");
-      terminal.className = "terminal-window";
-      const terminalWidth = Math.min(500, window.innerWidth * 0.88);
-      const maxX = Math.max(8, window.innerWidth - terminalWidth - 12);
-      const maxY = Math.max(8, window.innerHeight - 46 - 270 - 12);
-      terminal.style.left = `${Math.max(8, Math.min(maxX, window.innerWidth * definition.left / 100))}px`;
-      terminal.style.top = `${Math.max(8, Math.min(maxY, (window.innerHeight - 46) * definition.top / 100))}px`;
-      terminal.style.zIndex = String(++highestZ);
-
-      const titlebar = document.createElement("header");
-      titlebar.className = "terminal-titlebar";
-      const title = document.createElement("span");
-      title.textContent = definition.title;
-      const close = document.createElement("button");
-      close.className = "terminal-close";
-      close.type = "button";
-      close.textContent = "×";
-      close.setAttribute("aria-label", `Close ${definition.title}`);
-      close.addEventListener("click", () => terminal.remove());
-      titlebar.append(title, close);
-
-      const body = document.createElement("div");
-      body.className = "terminal-body";
-      terminal.append(titlebar, body);
-      windowLayer.appendChild(terminal);
-
-      definition.lines.forEach(([kind, value], index) => {
-        window.setTimeout(() => {
-          if (!terminal.isConnected) return;
-          const line = document.createElement("div");
-          line.className = kind === "command" ? "terminal-command" : "terminal-response";
-          line.textContent = value;
-          body.appendChild(line);
-        }, 140 + index * 230);
-      });
-
-      let drag = null;
-      titlebar.addEventListener("pointerdown", event => {
-        if (event.target === close) return;
-        terminal.style.zIndex = String(++highestZ);
-        const bounds = terminal.getBoundingClientRect();
-        drag = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
-        titlebar.setPointerCapture(event.pointerId);
-      });
-      titlebar.addEventListener("pointermove", event => {
-        if (!drag) return;
-        const x = Math.max(0, Math.min(window.innerWidth - terminal.offsetWidth, event.clientX - drag.x));
-        const y = Math.max(0, Math.min(window.innerHeight - 46 - terminal.offsetHeight, event.clientY - drag.y - 46));
-        terminal.style.left = `${x}px`;
-        terminal.style.top = `${y}px`;
-      });
-      titlebar.addEventListener("pointerup", event => {
-        drag = null;
-        titlebar.releasePointerCapture(event.pointerId);
-      });
-
-      triggerImpact();
-    }
-
-    function showReveal() {
-      if (revealed) return;
-      revealed = true;
-      reveal.classList.add("visible");
-    }
-
-    logs[theme].forEach((message, index) => {
-      window.setTimeout(() => addLog(message), 350 + index * 850);
-    });
-
-    windows.forEach((definition, index) => {
-      window.setTimeout(() => createFolderWindow(definition, index), 900 + index * 720);
-    });
-
-    terminalWindows.forEach((definition, index) => {
-      window.setTimeout(() => createTerminalWindow(definition), 1800 + index * 1900);
-    });
-
-    function updateTimer(now) {
-      const elapsed = (now - startedAt) / 1000;
-      const remaining = Math.max(0, duration - elapsed);
-      countdown.textContent = `Reveal in ${remaining.toFixed(1)}s`;
-      progressBar.style.width = `${Math.min(100, (elapsed / duration) * 100)}%`;
-
-      if (remaining <= 0) {
-        showReveal();
-      } else {
-        window.requestAnimationFrame(updateTimer);
+      while (activity.children.length > 4) {
+        activity.firstElementChild.remove();
       }
     }
 
-    window.requestAnimationFrame(updateTimer);
-    window.addEventListener("keydown", event => {
-      if (event.key === "Escape") showReveal();
+    function updateClock() {
+      clock.textContent = new Date().toLocaleTimeString("en-GB");
+    }
+
+    function endExperience() {
+      video.pause();
+      video.muted = true;
+      ended.classList.add("visible");
+    }
+
+    async function toggleAudio() {
+      try {
+        video.muted = !video.muted;
+        await video.play();
+        audioButton.textContent = video.muted ? "Enable audio" : "Mute audio";
+      } catch {
+        audioButton.textContent = "Audio unavailable";
+      }
+    }
+
+    video.play().catch(() => {
+      audioButton.textContent = "Start video";
     });
 
-    endButton.addEventListener("click", () => {
-      document.body.innerHTML = '<main style="height:100%;display:grid;place-items:center;background:#fff;color:#111;font-family:Arial,sans-serif"><div style="text-align:center"><h1>Display closed.</h1><p>No system resources were accessed. You can safely close this tab.</p></div></main>';
+    video.addEventListener("error", () => {
+      const line = document.createElement("div");
+      line.textContent = "Video unavailable — verify assets/sequence.mp4 was uploaded";
+      activity.appendChild(line);
     });
+
+    audioButton.addEventListener("click", toggleAudio);
+    exitButton.addEventListener("click", endExperience);
+    window.addEventListener("keydown", event => {
+      if (event.key === "Escape") endExperience();
+    });
+
+    addMessage();
+    updateClock();
+    window.setInterval(addMessage, 2100);
+    window.setInterval(updateClock, 1000);
   </script>
 </body>
 </html>
