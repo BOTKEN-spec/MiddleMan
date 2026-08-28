@@ -405,7 +405,7 @@
 <body>
   <main id="experience">
     <video id="sequence" autoplay muted loop playsinline preload="auto">
-      <source src="assets/sequence.mp4" type="video/mp4">
+      <source src="sequence.mp4" type="video/mp4">
     </video>
 
     <div class="black-layer"></div>
@@ -512,7 +512,7 @@
 
     video.addEventListener("error", () => {
       const line = document.createElement("div");
-      line.textContent = "Video unavailable — verify assets/sequence.mp4 was uploaded";
+      line.textContent = "Video unavailable — verify sequence.mp4 was uploaded beside index.html";
       activity.appendChild(line);
     });
 
